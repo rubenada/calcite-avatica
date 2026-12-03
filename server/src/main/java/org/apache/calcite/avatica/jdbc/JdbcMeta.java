@@ -123,7 +123,12 @@ public class JdbcMeta implements ProtobufMeta {
   /** Remote user that opened each connection in {@link #connectionCache},
    * keyed by the connection object (compared by identity) rather than by its
    * id, so that an id reused after expiry never sees a stale owner.
-   * A connection with no entry here can not be used by anyone. */
+   *
+   * <p>An entry is added before its connection is put in
+   * {@link #connectionCache} and is never replaced. Weak keys do not drop an
+   * entry while its connection is cached, because the cache holds the
+   * connection strongly. A connection with no entry here is not found for
+   * any request. */
   private final Cache<Connection, ConnectionOwner> connectionOwners =
       CacheBuilder.newBuilder().weakKeys().build();
   private final Cache<Integer, StatementInfo> statementCache;
@@ -443,7 +448,9 @@ public class JdbcMeta implements ProtobufMeta {
    * connection that created it. A statement is only returned if it was
    * created by the connection named in the handle, on behalf of the remote
    * user making the current request (see {@link RemoteUserContext});
-   * otherwise it is treated as not found.
+   * otherwise it is treated as not found. The owner fields of
+   * {@link StatementInfo} are final, so the returned object is the one whose
+   * owner was checked.
    *
    * @param cache Statement cache
    * @param h Statement handle supplied by the client

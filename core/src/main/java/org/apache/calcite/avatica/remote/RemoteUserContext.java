@@ -31,6 +31,13 @@ import java.util.concurrent.Callable;
  * <p>The value is null when the request is not authenticated (for example,
  * when the server uses {@code AuthenticationType.NONE}, or when the service is
  * called in-process).
+ *
+ * <p>The value is held in a plain (non-inheritable) {@link ThreadLocal}, so it
+ * is only visible on the thread that dispatches the request, and
+ * {@link #callAs} restores it on return, so it does not carry over to the next
+ * request served by a pooled thread. A {@code Meta} implementation that hands
+ * work to other threads should read the value on the request thread and pass
+ * it along, and should treat null as "no user", not as "any user".
  */
 public final class RemoteUserContext {
   private static final ThreadLocal<String> CURRENT = new ThreadLocal<>();
